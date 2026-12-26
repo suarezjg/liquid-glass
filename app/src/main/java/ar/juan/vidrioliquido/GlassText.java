@@ -86,7 +86,11 @@ final class GlassText {
                 new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
         c.drawText(text, x, base, edge);
 
-        c.drawText(text, x, base, mode(pen(), PorterDuff.Mode.DST_IN));
+        // Con drawText directo solo se recortaria dentro de cada letra; un bitmap cubre todo el recuadro.
+        Bitmap letters = bitmap();
+        canvas(letters).drawText(text, x, base, pen());
+        c.drawBitmap(letters, left, top, mode(new Paint(), PorterDuff.Mode.DST_IN));
+        letters.recycle();
         target.drawBitmap(layer, left, top, null);
         layer.recycle();
     }
