@@ -101,6 +101,11 @@ public class LiquidTest {
             if (alpha > 45 && alpha < 130) clear++;
         }
         assertTrue("clear: " + clear, clear > 40);
+        // Y nada fuera de las letras: debajo de la hora solo queda el brillo del panel.
+        for (int x = W / 4; x < W * 3 / 4; x++) {
+            int alpha = Color.alpha(top.getPixel(x, H - 25));
+            assertTrue("fuera de las letras: " + alpha, alpha < 60);
+        }
     }
 
     @Test
