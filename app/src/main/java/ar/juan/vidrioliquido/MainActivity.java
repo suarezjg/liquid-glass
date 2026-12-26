@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
@@ -43,6 +44,14 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         wide.topMargin = pad;
         root.addView(add, wide);
+
+        Switch animate = new Switch(this);
+        animate.setText(R.string.animate_liquid);
+        animate.setTextColor(Color.WHITE);
+        animate.setTextSize(17);
+        animate.setChecked(GlassWidget.animated(this));
+        animate.setOnCheckedChangeListener((view, on) -> GlassWidget.setAnimated(this, on));
+        root.addView(animate, wide);
 
         TextView hint = new TextView(this);
         hint.setText(R.string.hint);

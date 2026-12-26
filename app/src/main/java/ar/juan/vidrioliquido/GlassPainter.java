@@ -20,58 +20,99 @@ final class GlassPainter {
     static final int GREEN = 0xFF2ED68C, GREEN_LIGHT = 0xFFB2FFD9;
     static final int AMBER = 0xFFFF963C, AMBER_LIGHT = 0xFFFFDCB2;
 
-    private GlassPainter() {}
+    private final int w, h, percent, liquid, light;
+    private final boolean charging;
+    private final float u, radius, level, strength;
+    /** Franja de la superficie, lo unico que se mueve: de bandTop a bandBottom. */
+    final int bandTop, bandBottom;
 
-    /** Con time y date en null dibuja solo el panel y la bateria: la hora la pone el reloj de Android. */
-    static Bitmap draw(Context context, int w, int h, int percent, boolean charging, String time, String date) {
-        final float u = Math.min(h / 444f, w / 700f);
-        final int liquid = charging ? GREEN : percent < 20 ? AMBER : ICE;
-        final int light = charging ? GREEN_LIGHT : percent < 20 ? AMBER_LIGHT : ICE_LIGHT;
-        final float strength = charging ? 1.45f : 1f;
-        final float radius = 88 * u;
-        final float level = h - h * percent / 100f;
+    GlassPainter(int w, int h, int percent, boolean charging) {
+        this.w = w;
+        this.h = h;
+        this.percent = percent;
+        this.charging = charging;
+        u = Math.min(h / 444f, w / 700f);
+        radius = 88 * u;
+        level = h - h * percent / 100f;
+        liquid = charging ? GREEN : percent < 20 ? AMBER : ICE;
+        light = charging ? GREEN_LIGHT : percent < 20 ? AMBER_LIGHT : ICE_LIGHT;
+        strength = charging ? 1.45f : 1f;
+        float reach = 44 * u;
+        bandTop = clamp((int) Math.floor(level - reach), 0, h - 1);
+        bandBottom = clamp((int) Math.ceil(level + reach), bandTop + 1, h);
+    }
 
+    /** Fondo: el cuerpo ahumado y el liquido que queda por debajo de la franja. */
+    Bitmap back() {
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bitmap);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-        Paint line = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
-        line.setStyle(Paint.Style.STROKE);
-
-        // Cuerpo ahumado
+        Paint p = pen();
         c.drawColor(alpha(0xFF0A0D11, .42f));
         p.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{white(.10f), white(.02f), white(.05f)}, null, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-
-        // Liquido: una onda tenue atras y la principal adelante
         if (percent > 0) {
             p.setShader(null);
             p.setColor(alpha(liquid, .09f * strength));
-            c.drawPath(closed(wave(w, level - 3 * u, 11 * u, 2.7f), w, h), p);
-
-            Path front = wave(w, level, 8 * u, .5f);
+            c.drawRect(0, bandBottom, w, h, p);
             p.setColor(Color.BLACK);
-            p.setShader(new LinearGradient(0, level - 8 * u, 0, Math.max(h, level + 160 * u),
-                    new int[]{alpha(liquid, .40f * strength), alpha(liquid, .20f * strength), alpha(liquid, .09f * strength)},
-                    new float[]{0, .4f, 1}, Shader.TileMode.CLAMP));
-            c.drawPath(closed(front, w, h), p);
-
-            // Superficie: un hilo de luz que se apaga hacia los bordes
-            line.setShader(new LinearGradient(0, 0, w, 0,
-                    new int[]{alpha(light, .10f), alpha(light, .95f), alpha(light, .45f), alpha(light, .95f), alpha(light, .10f)},
-                    new float[]{0, .28f, .55f, .78f, 1}, Shader.TileMode.CLAMP));
-            line.setAlpha(115);
-            line.setStrokeWidth(9 * u);
-            line.setMaskFilter(new BlurMaskFilter(15 * u, BlurMaskFilter.Blur.NORMAL));
-            c.drawPath(front, line);
-            line.setMaskFilter(null);
-            line.setAlpha(255);
-            line.setStrokeWidth(2 * u);
-            c.drawPath(front, line);
+            p.setShader(depth());
+            c.drawRect(0, bandBottom, w, h, p);
         }
+        round(c);
+        return bitmap;
+    }
+
+    /**
+     * Un cuadro de la franja. turn va de 0 a 1 y el ciclo cierra sin salto.
+     * squeeze reduce el ancho: la ola es casi horizontal y no pierde nitidez al estirarla.
+     */
+    Bitmap surface(float turn, int squeeze) {
+        int width = Math.max(1, w / squeeze);
+        Bitmap bitmap = Bitmap.createBitmap(width, bandBottom - bandTop, Bitmap.Config.ARGB_8888);
+        if (percent == 0) return bitmap;
+        Canvas c = new Canvas(bitmap);
+        c.scale(width / (float) w, 1);
+        c.translate(0, -bandTop);
+
+        float angle = (float) (turn * 2 * Math.PI), swell = charging ? 1.5f : 1f;
+        Paint p = pen();
+        p.setColor(alpha(liquid, .09f * strength));
+        c.drawPath(closed(wave(w, level - 3 * u, 11 * u * swell, 2.7f + angle), w, h), p);
+
+        Path front = wave(w, level, 8 * u * swell, .5f - angle);
+        p.setColor(Color.BLACK);
+        p.setShader(depth());
+        c.drawPath(closed(front, w, h), p);
+
+        // Superficie: un hilo de luz que se apaga hacia los bordes
+        Paint line = pen();
+        line.setStyle(Paint.Style.STROKE);
+        line.setShader(new LinearGradient(0, 0, w, 0,
+                new int[]{alpha(light, .10f), alpha(light, .95f), alpha(light, .45f), alpha(light, .95f), alpha(light, .10f)},
+                new float[]{0, .28f, .55f, .78f, 1}, Shader.TileMode.CLAMP));
+        line.setAlpha(115);
+        line.setStrokeWidth(9 * u);
+        // El desenfoque se mide con la escala media del lienzo, que esta comprimido a lo ancho.
+        line.setMaskFilter(new BlurMaskFilter(15 * u * (float) Math.sqrt(squeeze), BlurMaskFilter.Blur.NORMAL));
+        c.drawPath(front, line);
+        line.setMaskFilter(null);
+        line.setAlpha(255);
+        line.setStrokeWidth(2 * u);
+        c.drawPath(front, line);
+        round(c);
+        return bitmap;
+    }
+
+    /** Lo que va delante del liquido. Con time y date en null no los dibuja: los pone el reloj de Android. */
+    Bitmap front(Context context, String time, String date) {
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bitmap);
+        Paint p = pen();
+        Paint line = pen();
+        line.setStyle(Paint.Style.STROKE);
 
         // Luz suave desde arriba a la izquierda
-        p.setColor(Color.BLACK);
         p.setShader(new RadialGradient(w * .2f, -h * .25f, h * 1.15f, white(.20f), white(0), Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
 
@@ -86,13 +127,7 @@ final class GlassPainter {
         ring(c, w, h, 2 * u, radius, line);
         line.setMaskFilter(null);
 
-        // Recorte con esquinas suaves
-        Bitmap mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        new Canvas(mask).drawRoundRect(0, 0, w, h, radius, radius, new Paint(Paint.ANTI_ALIAS_FLAG));
-        Paint cut = new Paint();
-        cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        c.drawBitmap(mask, 0, 0, cut);
-        mask.recycle();
+        round(c);
 
         // Filo exterior y bisel interior
         line.setAlpha(255);
@@ -132,6 +167,30 @@ final class GlassPainter {
         return bitmap;
     }
 
+    private static Paint pen() {
+        return new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    }
+
+    private Shader depth() {
+        return new LinearGradient(0, level - 8 * u, 0, Math.max(h, level + 160 * u),
+                new int[]{alpha(liquid, .40f * strength), alpha(liquid, .20f * strength), alpha(liquid, .09f * strength)},
+                new float[]{0, .4f, 1}, Shader.TileMode.CLAMP);
+    }
+
+    /** Recorta lo dibujado con las esquinas del panel. */
+    private void round(Canvas c) {
+        Path corners = new Path();
+        corners.addRoundRect(0, 0, w, h, radius, radius, Path.Direction.CW);
+        corners.setFillType(Path.FillType.INVERSE_WINDING);
+        Paint cut = pen();
+        cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        c.drawPath(corners, cut);
+    }
+
+    private static int clamp(int value, int low, int high) {
+        return Math.max(low, Math.min(high, value));
+    }
+
     private static void ring(Canvas c, int w, int h, float inset, float radius, Paint paint) {
         c.drawRoundRect(inset, inset, w - inset, h - inset, radius - inset, radius - inset, paint);
     }
@@ -140,7 +199,10 @@ final class GlassPainter {
         Path path = new Path();
         for (int i = 0; i <= 80; i++) {
             float x = w * i / 80f;
-            float dy = amplitude * (float) Math.sin(i / 80f * 2 * Math.PI * 1.1 + phase);
+            double a = i / 80f * 2 * Math.PI * 1.1;
+            // Una segunda onda, mas corta, para que el movimiento no sea mecanico
+            float dy = amplitude * (float) (Math.sin(a + phase)
+                    + .22 * (Math.sin(a * 1.9 + phase * 2) - Math.sin(a * 1.9 + 1)));
             if (i == 0) path.moveTo(x, y + dy); else path.lineTo(x, y + dy);
         }
         return path;

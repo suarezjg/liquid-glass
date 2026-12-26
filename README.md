@@ -19,6 +19,7 @@ También podés abrir la carpeta con Android Studio y usar Build > Build APK.
 ## Cambios rápidos
 
 - Colores del líquido y del vidrio: `GlassPainter.java`
+- Velocidad de la ola: `CYCLE` y `CYCLE_CHARGING` en `GlassWidget.java`
 - Efecto de vidrio de los textos: `GlassText.java`
 - Aviso inmediato del cargador y del nivel: `BatteryService.java`
 - Formato de hora y fecha: `GlassWidget.java`

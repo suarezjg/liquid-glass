@@ -14,7 +14,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/log; exit ${PIPESTATUS[0]}
+        shell: bash
+      - name: Mostrar capturas
+        if: always()
+        run: |
+          for f in app/build/widget/*.jpg; do [ -f "$f" ] && echo "::notice title=$(basename $f)::$(base64 -w0 $f)"; done
+          grep -hE "error:|warning: \[|ERROR|What went wrong|widget bytes" -A4 /tmp/log app/build/test-results/*/*.xml | head -c 6000 | base64 -w0 | sed 's/^/::notice title=log::/'; echo
+          grep -hE "<failure" -A6 app/build/test-results/*/*.xml | head -c 9000 | base64 -w0 | sed 's/^/::notice title=fail::/'; echo
       - uses: actions/upload-artifact@v4
         with:
           name: VidrioLiquido-APK

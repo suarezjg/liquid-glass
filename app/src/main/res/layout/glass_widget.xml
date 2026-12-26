@@ -1,73 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Con el liquido en movimiento: ViewFlipper se detiene solo si la ventana no se ve o la pantalla se apaga. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ImageView
-        android:id="@+id/glass"
+    <FrameLayout
+        android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY" />
+        android:layout_gravity="center">
 
-    <TextClock
-        android:id="@+id/date"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fontFamily="sans-serif-medium"
-        android:format12Hour="EEE d MMM"
-        android:format24Hour="EEE d MMM"
-        android:gravity="top|left"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:textColor="#EBFFFFFF" />
-
-    <TextClock
-        android:id="@+id/clock"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fontFamily="sans-serif-medium"
-        android:format12Hour="h:mm"
-        android:format24Hour="HH:mm"
-        android:gravity="top|center_horizontal"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:shadowColor="#59000000"
-        android:shadowDy="3"
-        android:shadowRadius="18"
-        android:textColor="#F0FFFFFF" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:baselineAligned="false"
-        android:orientation="vertical">
-
-        <LinearLayout
+        <ImageView
+            android:id="@+id/glass"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="30"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitXY" />
 
-            <FrameLayout
-                android:id="@+id/tap_date"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
-
-            <FrameLayout
-                android:id="@+id/tap_battery"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <FrameLayout
-            android:id="@+id/tap_clock"
+        <ViewFlipper
+            android:id="@+id/waves"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="70" />
-    </LinearLayout>
+            android:layout_height="match_parent"
+            android:autoStart="true"
+            android:flipInterval="83"
+            android:importantForAccessibility="noHideDescendants"
+            android:measureAllChildren="false">
+
+            <ImageView android:id="@+id/wave_00" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_01" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_02" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_03" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_04" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_05" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_06" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_07" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_08" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_09" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_10" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_11" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_12" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_13" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_14" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_15" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_16" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_17" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_18" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_19" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_20" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_21" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_22" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_23" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_24" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_25" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_26" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_27" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_28" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_29" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_30" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_31" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_32" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_33" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_34" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_35" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_36" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_37" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_38" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_39" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_40" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_41" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_42" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_43" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_44" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_45" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_46" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_47" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_48" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_49" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_50" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_51" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_52" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_53" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_54" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_55" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_56" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_57" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_58" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_59" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_60" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_61" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_62" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_63" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_64" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_65" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_66" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_67" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_68" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_69" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_70" style="@style/WaveFrame" />
+            <ImageView android:id="@+id/wave_71" style="@style/WaveFrame" />
+        </ViewFlipper>
+
+        <include layout="@layout/glass_top" />
+    </FrameLayout>
 </FrameLayout>

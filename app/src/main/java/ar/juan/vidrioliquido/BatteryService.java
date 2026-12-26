@@ -56,6 +56,7 @@ public class BatteryService extends Service {
         filter.addAction(Intent.ACTION_POWER_CONNECTED);
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         filter.addAction(Intent.ACTION_TIME_TICK);
         filter.addAction(Intent.ACTION_TIME_CHANGED);
         filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
@@ -79,6 +80,7 @@ public class BatteryService extends Service {
         if (!force && !getSystemService(PowerManager.class).isInteractive()) return;
         GlassWidget.Battery now = GlassWidget.Battery.read(this);
         String state = System.currentTimeMillis() / 60000 + "|" + now.percent + "|" + now.charging
+                + "|" + getSystemService(PowerManager.class).isPowerSaveMode()
                 + "|" + TimeZone.getDefault().getID() + "|" + Locale.getDefault()
                 + "|" + DateFormat.is24HourFormat(this);
         if (!force && state.equals(last)) return;

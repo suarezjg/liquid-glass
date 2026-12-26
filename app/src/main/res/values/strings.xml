@@ -8,4 +8,5 @@
     <string name="battery_charging">Battery %1$d%%, charging</string>
     <string name="open_alarms">Open alarms</string>
     <string name="live_battery">Live battery level</string>
+    <string name="animate_liquid">Animate the liquid</string>
 </resources>

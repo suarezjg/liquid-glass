@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WaveFrame">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">fitXY</item>
+    </style>
+
+    <!-- Un ciclo completo de la ola, en orden. -->
+    <array name="wave_frames">
+        <item>@id/wave_00</item>
+        <item>@id/wave_01</item>
+        <item>@id/wave_02</item>
+        <item>@id/wave_03</item>
+        <item>@id/wave_04</item>
+        <item>@id/wave_05</item>
+        <item>@id/wave_06</item>
+        <item>@id/wave_07</item>
+        <item>@id/wave_08</item>
+        <item>@id/wave_09</item>
+        <item>@id/wave_10</item>
+        <item>@id/wave_11</item>
+        <item>@id/wave_12</item>
+        <item>@id/wave_13</item>
+        <item>@id/wave_14</item>
+        <item>@id/wave_15</item>
+        <item>@id/wave_16</item>
+        <item>@id/wave_17</item>
+        <item>@id/wave_18</item>
+        <item>@id/wave_19</item>
+        <item>@id/wave_20</item>
+        <item>@id/wave_21</item>
+        <item>@id/wave_22</item>
+        <item>@id/wave_23</item>
+        <item>@id/wave_24</item>
+        <item>@id/wave_25</item>
+        <item>@id/wave_26</item>
+        <item>@id/wave_27</item>
+        <item>@id/wave_28</item>
+        <item>@id/wave_29</item>
+        <item>@id/wave_30</item>
+        <item>@id/wave_31</item>
+        <item>@id/wave_32</item>
+        <item>@id/wave_33</item>
+        <item>@id/wave_34</item>
+        <item>@id/wave_35</item>
+        <item>@id/wave_36</item>
+        <item>@id/wave_37</item>
+        <item>@id/wave_38</item>
+        <item>@id/wave_39</item>
+        <item>@id/wave_40</item>
+        <item>@id/wave_41</item>
+        <item>@id/wave_42</item>
+        <item>@id/wave_43</item>
+        <item>@id/wave_44</item>
+        <item>@id/wave_45</item>
+        <item>@id/wave_46</item>
+        <item>@id/wave_47</item>
+        <item>@id/wave_48</item>
+        <item>@id/wave_49</item>
+        <item>@id/wave_50</item>
+        <item>@id/wave_51</item>
+        <item>@id/wave_52</item>
+        <item>@id/wave_53</item>
+        <item>@id/wave_54</item>
+        <item>@id/wave_55</item>
+        <item>@id/wave_56</item>
+        <item>@id/wave_57</item>
+        <item>@id/wave_58</item>
+        <item>@id/wave_59</item>
+        <item>@id/wave_60</item>
+        <item>@id/wave_61</item>
+        <item>@id/wave_62</item>
+        <item>@id/wave_63</item>
+        <item>@id/wave_64</item>
+        <item>@id/wave_65</item>
+        <item>@id/wave_66</item>
+        <item>@id/wave_67</item>
+        <item>@id/wave_68</item>
+        <item>@id/wave_69</item>
+        <item>@id/wave_70</item>
+        <item>@id/wave_71</item>
+    </array>
+</resources>
