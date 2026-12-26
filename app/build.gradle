@@ -8,8 +8,8 @@ android {
         applicationId "ar.juan.vidrioliquido"
         minSdk 31
         targetSdk 34
-        versionCode 5
-        versionName "1.4"
+        versionCode 6
+        versionName "1.5"
     }
     // Clave de prueba fija: permite instalar una version nueva sobre la anterior.
     signingConfigs {

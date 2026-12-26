@@ -11,7 +11,7 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 
-/** Texto de vidrio neutro: el mismo aspecto sobre cualquier color de liquido. */
+/** Texto de vidrio satinado: cuerpo claro y translucido con filos nitidos, sin brillos difuminados. */
 final class GlassText {
     private final String text;
     private final Typeface face;
@@ -50,65 +50,64 @@ final class GlassText {
     }
 
     private void paint(Canvas target, float u) {
-        // Sombra, solo por fuera de las letras
+        // Sombra corta, solo por fuera de las letras
         Bitmap layer = bitmap();
         Canvas c = canvas(layer);
         Paint shadow = pen();
-        shadow.setColor(argb(small ? .45f : .5f, 0, 0, 0));
-        shadow.setMaskFilter(blur(11 * unit));
-        c.drawText(text, x, base + 7 * unit, shadow);
+        shadow.setColor(argb(small ? .30f : .34f, 0, 0, 0));
+        shadow.setMaskFilter(blur((small ? 2 : 5) * u));
+        c.drawText(text, x, base + (small ? 1.5f : 4) * u, shadow);
         c.drawText(text, x, base, mode(pen(), PorterDuff.Mode.DST_OUT));
-        target.drawBitmap(layer, left, top, null);
-        layer.recycle();
+        put(target, layer);
 
-        // Todo el efecto se pinta en el recuadro y al final se recorta con las letras:
-        // asi el centro queda translucido y se ve pasar el liquido por detras.
+        // Cuerpo claro y parejo: el liquido se ve por detras
+        layer = bitmap();
+        Paint body = pen();
+        body.setShader(new LinearGradient(0, base - size * .73f, 0, base, new int[]{
+                argb(small ? .90f : .70f, 244, 248, 253),
+                argb(small ? .84f : .54f, 244, 248, 253),
+                argb(small ? .88f : .62f, 244, 248, 253)}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
+        canvas(layer).drawText(text, x, base, body);
+        put(target, layer);
+
+        // Reflejo tenue abajo a la derecha y filo de luz arriba a la izquierda
+        if (!small) facet(target, -1.8f * u, -2.2f * u, .315f, .45f);
+        if (small) facet(target, .7f * u, .9f * u, .50f, .375f);
+        else facet(target, 1.9f * u, 2.4f * u, .95f, .7125f);
+        if (small) return;
+
+        // Contorno apenas visible, por dentro de las letras
         layer = bitmap();
         c = canvas(layer);
-        Paint fill = new Paint(Paint.DITHER_FLAG);
-        fill.setShader(new LinearGradient(0, base - size * .73f, 0, base, new int[]{
-                argb(small ? .82f : .40f, 246, 249, 253),
-                argb(small ? .68f : .20f, 246, 249, 253),
-                argb(small ? .78f : .30f, 246, 249, 253)}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
-        c.drawRect(left, top, left + width, top + height, fill);
-
-        // Relieve: sombra abajo a la derecha y luz arriba a la izquierda
-        bevel(c, -5 * unit, -6 * unit, 6 * unit, argb(small ? .20f : .30f, 8, 14, 20));
-        bevel(c, 4 * unit, 5 * unit, 3 * unit, argb(.80f, 255, 255, 255));
-
-        // Filo de luz
-        Paint edge = pen();
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeJoin(Paint.Join.ROUND);
-        edge.setStrokeWidth((small ? 1.6f : 4.5f) * u);
-        edge.setShader(new LinearGradient(0, base - size * .75f, 0, base, new int[]{
-                argb(1, 255, 255, 255), argb(small ? .80f : .70f, 255, 255, 255), argb(.95f, 255, 255, 255)},
-                new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
-        c.drawText(text, x, base, edge);
-
-        // Con drawText directo solo se recortaria dentro de cada letra; un bitmap cubre todo el recuadro.
+        Paint line = pen();
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeJoin(Paint.Join.ROUND);
+        line.setStrokeWidth(2.4f * u);
+        line.setColor(argb(.14f, 255, 255, 255));
+        c.drawText(text, x, base, line);
+        // Un bitmap recorta todo el recuadro; drawText solo recortaria dentro de cada letra.
         Bitmap letters = bitmap();
         canvas(letters).drawText(text, x, base, pen());
         c.drawBitmap(letters, left, top, mode(new Paint(), PorterDuff.Mode.DST_IN));
         letters.recycle();
-        target.drawBitmap(layer, left, top, null);
-        layer.recycle();
+        put(target, layer);
     }
 
-    private void bevel(Canvas c, float dx, float dy, float sigma, int color) {
-        Bitmap outside = bitmap();
-        Canvas o = canvas(outside);
-        o.drawColor(Color.BLACK);
-        o.drawText(text, x + dx, base + dy, mode(pen(), PorterDuff.Mode.DST_OUT));
-        Paint soft = new Paint();
-        soft.setMaskFilter(blur(sigma));
-        int[] offset = new int[2];
-        Bitmap alpha = outside.extractAlpha(soft, offset);
-        Paint tint = new Paint();
-        tint.setColor(color);
-        c.drawBitmap(alpha, left + offset[0], top + offset[1], tint);
-        alpha.recycle();
-        outside.recycle();
+    /** La parte de la letra que asoma al correrla: un filo que engorda o se afina segun mira a la luz. */
+    private void facet(Canvas target, float dx, float dy, float above, float below) {
+        Bitmap layer = bitmap();
+        Canvas c = canvas(layer);
+        Paint light = pen();
+        light.setShader(new LinearGradient(0, base - size * .73f, 0, base,
+                argb(above, 255, 255, 255), argb(below, 255, 255, 255), Shader.TileMode.CLAMP));
+        c.drawText(text, x, base, light);
+        c.drawText(text, x + dx, base + dy, mode(pen(), PorterDuff.Mode.DST_OUT));
+        put(target, layer);
+    }
+
+    private void put(Canvas target, Bitmap layer) {
+        target.drawBitmap(layer, left, top, null);
+        layer.recycle();
     }
 
     private Bitmap bitmap() {

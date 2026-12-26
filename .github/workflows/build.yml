@@ -14,6 +14,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      # Robolectric baja este archivo sin reintentar y a veces falla: se deja listo antes.
+      - run: |
+          v=14-robolectric-10818077-i7
+          d=org/robolectric/android-all-instrumented/$v
+          mkdir -p ~/.m2/repository/$d && cd ~/.m2/repository/$d
+          for f in pom pom.sha512 jar jar.sha512; do
+            curl -fsSL --retry 6 --retry-all-errors -O https://repo1.maven.org/maven2/$d/android-all-instrumented-$v.$f
+          done
       - run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/log; exit ${PIPESTATUS[0]}
         shell: bash
       - name: Mostrar capturas
