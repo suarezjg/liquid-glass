@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vidrio líquido</string>
+    <string name="widget_description">Reloj y batería en un panel de vidrio</string>
+    <string name="add_widget">Agregar a la pantalla de inicio</string>
+    <string name="hint">Si no aparece el cuadro de confirmación, mantené presionada la pantalla de inicio, abrí Widgets y buscá Vidrio líquido.\n\nEn Xiaomi, activá Inicio automático para esta app y poné su ahorro de batería en Sin restricciones, para que el nivel se mantenga al día.</string>
+    <string name="battery_level">Batería %1$d%%</string>
+    <string name="battery_charging">Batería %1$d%%, cargando</string>
+    <string name="open_alarms">Abrir alarmas</string>
+</resources>

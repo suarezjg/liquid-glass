@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Liquid Glass</string>
+    <string name="widget_description">Clock and battery in one glass panel</string>
+    <string name="add_widget">Add to Home screen</string>
+    <string name="hint">If your phone does not show the dialog, touch and hold the Home screen, open Widgets and look for Liquid Glass.\n\nOn Xiaomi, turn on Autostart for this app and set its battery saver to No restrictions, so the level stays fresh.</string>
+    <string name="battery_level">Battery %1$d%%</string>
+    <string name="battery_charging">Battery %1$d%%, charging</string>
+    <string name="open_alarms">Open alarms</string>
+</resources>
