@@ -25,6 +25,7 @@ import android.widget.ViewFlipper;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -106,6 +107,21 @@ public class LiquidTest {
             int alpha = Color.alpha(top.getPixel(x, H - 25));
             assertTrue("fuera de las letras: " + alpha, alpha < 60);
         }
+    }
+
+    @Test
+    public void dateOpensTheDefaultCalendarToday() {
+        view().findViewById(R.id.tap_date).performClick();
+        Intent tap = shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+        assertEquals(TapActivity.class.getName(), tap.getComponent().getClassName());
+
+        TapActivity activity = Robolectric.buildActivity(TapActivity.class, tap).create().get();
+        Intent calendar = shadowOf(activity).getNextStartedActivity();
+        assertEquals(Intent.ACTION_VIEW, calendar.getAction());
+        assertTrue(calendar.getDataString().startsWith("content://com.android.calendar/time/"));
+        assertEquals(null, calendar.getPackage());
+        assertEquals(null, calendar.getComponent());
+        assertTrue(activity.isFinishing());
     }
 
     @Test

@@ -205,6 +205,8 @@ public class GlassWidget extends AppWidgetProvider {
         views.setContentDescription(R.id.tap_battery, context.getString(
                 battery.charging ? R.string.battery_charging : R.string.battery_level, battery.percent));
         views.setOnClickPendingIntent(R.id.tap_battery, TapActivity.intent(context, TapActivity.BATTERY));
+        views.setOnClickPendingIntent(R.id.tap_date, TapActivity.intent(context, TapActivity.CALENDAR));
+        views.setContentDescription(R.id.tap_date, context.getString(R.string.open_calendar));
         views.setOnClickPendingIntent(R.id.tap_clock, TapActivity.intent(context, TapActivity.ALARMS));
         manager.updateAppWidget(id, views);
         sent.put(id, state);

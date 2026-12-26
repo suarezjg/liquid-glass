@@ -9,4 +9,5 @@
     <string name="open_alarms">Abrir alarmas</string>
     <string name="live_battery">Batería en vivo</string>
     <string name="animate_liquid">Animar el líquido</string>
+    <string name="open_calendar">Abrir calendario</string>
 </resources>
