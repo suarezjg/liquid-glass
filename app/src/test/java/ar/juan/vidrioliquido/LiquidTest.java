@@ -19,6 +19,7 @@ import android.os.PowerManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.RemoteViews;
 import android.widget.ViewFlipper;
 
 import org.junit.Before;
@@ -28,14 +29,26 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowAppWidgetManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
 
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = 34, qualifiers = "w393dp-h873dp-440dpi")
+@Config(sdk = 34, qualifiers = "w393dp-h873dp-440dpi", shadows = LiquidTest.Host.class)
 public class LiquidTest {
+    /** El simulador ignora los envios parciales; el launcher los aplica sobre lo que ya muestra. */
+    @Implements(AppWidgetManager.class)
+    public static class Host extends ShadowAppWidgetManager {
+        @Implementation
+        protected void partiallyUpdateAppWidget(int id, RemoteViews views) {
+            updateAppWidget(id, views);
+        }
+    }
+
     private static final int W = 913, H = 470;
     private Context context;
     private AppWidgetManager manager;

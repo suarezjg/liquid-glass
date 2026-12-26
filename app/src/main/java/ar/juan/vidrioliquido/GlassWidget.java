@@ -37,10 +37,8 @@ public class GlassWidget extends AppWidgetProvider {
     private static final int CHARGE_JOB = 1;
     /** Un ciclo de la ola: lento en reposo, algo mas vivo al cargar. */
     private static final int CYCLE = 6000, CYCLE_CHARGING = 4500;
-    private static final long FULL_EVERY = 30 * 60 * 1000L;
     /** Que fondo y que ola tiene ya cada widget: si no cambian, solo se manda la hora. */
     private static final Map<Integer, String> sent = new HashMap<>();
-    private static final Map<Integer, Long> sentAt = new HashMap<>();
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -56,10 +54,13 @@ public class GlassWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        // Lo pide el sistema, tambien cada media hora: se manda todo de nuevo.
+        sent.clear();
         // Sin despertar el telefono: si esta dormido, el aviso llega al encender la pantalla.
         context.getSystemService(AlarmManager.class).setInexactRepeating(
                 AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + EVERY, EVERY, tick(context));
-        startOrRefresh(context);
+        refresh(context);
+        BatteryService.start(context);
     }
 
     @Override
@@ -162,8 +163,7 @@ public class GlassWidget extends AppWidgetProvider {
 
         // Cada minuto cambia solo la hora: el liquido sigue su curso sin volver a dibujarse.
         String state = w + "|" + h + "|" + battery.percent + "|" + battery.charging + "|" + moving + "|" + glass;
-        long now = SystemClock.elapsedRealtime();
-        if (state.equals(sent.get(id)) && now - sentAt.get(id) < FULL_EVERY) {
+        if (state.equals(sent.get(id))) {
             manager.partiallyUpdateAppWidget(id, views);
             return;
         }
@@ -208,7 +208,6 @@ public class GlassWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.tap_clock, TapActivity.intent(context, TapActivity.ALARMS));
         manager.updateAppWidget(id, views);
         sent.put(id, state);
-        sentAt.put(id, now);
     }
 
     private static int[] frameIds(Context context) {
