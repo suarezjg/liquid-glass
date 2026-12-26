@@ -88,6 +88,21 @@ public class LiquidTest {
         save("charging-20");
     }
 
+    /** El liquido se tiene que ver a traves de los numeros. */
+    @Test
+    public void digitsAreClear() throws Exception {
+        battery(55, false);
+        GlassWidget.refresh(context);
+        save("half-00");
+        Bitmap top = bitmap(R.id.top);
+        int clear = 0;
+        for (int x = 0; x < top.getWidth(); x++) {
+            int alpha = Color.alpha(top.getPixel(x, Math.round(H * .63f)));
+            if (alpha > 45 && alpha < 130) clear++;
+        }
+        assertTrue("clear: " + clear, clear > 40);
+    }
+
     @Test
     public void lowBattery() throws Exception {
         battery(14, false);

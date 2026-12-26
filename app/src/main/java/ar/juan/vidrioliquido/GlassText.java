@@ -61,32 +61,32 @@ final class GlassText {
         target.drawBitmap(layer, left, top, null);
         layer.recycle();
 
-        // Cuerpo
+        // Todo el efecto se pinta en el recuadro y al final se recorta con las letras:
+        // asi el centro queda translucido y se ve pasar el liquido por detras.
         layer = bitmap();
         c = canvas(layer);
-        Paint body = pen();
-        body.setColor(0xFF3A3F47);
-        c.drawText(text, x, base, body);
-        Paint fill = mode(new Paint(), PorterDuff.Mode.SRC_ATOP);
+        Paint fill = new Paint(Paint.DITHER_FLAG);
         fill.setShader(new LinearGradient(0, base - size * .73f, 0, base, new int[]{
-                argb(small ? .97f : .94f, 246, 249, 253),
-                argb(small ? .80f : .66f, 246, 249, 253),
-                argb(small ? .90f : .84f, 246, 249, 253)}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
+                argb(small ? .82f : .40f, 246, 249, 253),
+                argb(small ? .68f : .20f, 246, 249, 253),
+                argb(small ? .78f : .30f, 246, 249, 253)}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
         c.drawRect(left, top, left + width, top + height, fill);
 
         // Relieve: sombra abajo a la derecha y luz arriba a la izquierda
-        bevel(c, -5 * unit, -6 * unit, 6 * unit, argb(.42f, 40, 44, 54));
-        bevel(c, 4 * unit, 5 * unit, 3 * unit, argb(.95f, 255, 255, 255));
+        bevel(c, -5 * unit, -6 * unit, 6 * unit, argb(small ? .20f : .30f, 8, 14, 20));
+        bevel(c, 4 * unit, 5 * unit, 3 * unit, argb(.80f, 255, 255, 255));
 
         // Filo de luz
-        Paint edge = mode(pen(), PorterDuff.Mode.SRC_ATOP);
+        Paint edge = pen();
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeJoin(Paint.Join.ROUND);
         edge.setStrokeWidth((small ? 1.6f : 4.5f) * u);
         edge.setShader(new LinearGradient(0, base - size * .75f, 0, base, new int[]{
-                argb(1, 255, 255, 255), argb(.6f, 255, 255, 255), argb(.95f, 255, 255, 255)},
+                argb(1, 255, 255, 255), argb(small ? .80f : .70f, 255, 255, 255), argb(.95f, 255, 255, 255)},
                 new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
         c.drawText(text, x, base, edge);
+
+        c.drawText(text, x, base, mode(pen(), PorterDuff.Mode.DST_IN));
         target.drawBitmap(layer, left, top, null);
         layer.recycle();
     }
@@ -100,7 +100,7 @@ final class GlassText {
         soft.setMaskFilter(blur(sigma));
         int[] offset = new int[2];
         Bitmap alpha = outside.extractAlpha(soft, offset);
-        Paint tint = mode(new Paint(), PorterDuff.Mode.SRC_ATOP);
+        Paint tint = new Paint();
         tint.setColor(color);
         c.drawBitmap(alpha, left + offset[0], top + offset[1], tint);
         alpha.recycle();
