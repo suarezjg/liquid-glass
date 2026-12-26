@@ -15,29 +15,28 @@
         android:id="@+id/date"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="sans-serif"
         android:format12Hour="EEE d MMM"
         android:format24Hour="EEE d MMM"
         android:gravity="top|left"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:textColor="#EBFFFFFF" />
+        android:textColor="#CCFFFFFF" />
 
     <TextClock
         android:id="@+id/clock"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fontFamily="sans-serif-condensed"
+        android:fontFamily="sans-serif-light"
         android:format12Hour="h:mm"
         android:format24Hour="HH:mm"
         android:gravity="top|center_horizontal"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:shadowColor="#80000000"
-        android:shadowDy="6"
+        android:shadowColor="#59000000"
+        android:shadowDy="3"
         android:shadowRadius="18"
-        android:textColor="#FFFFFFFF"
-        android:textStyle="bold" />
+        android:textColor="#FFFFFFFF" />
 
     <LinearLayout
         android:layout_width="match_parent"

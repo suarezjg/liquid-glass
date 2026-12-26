@@ -25,8 +25,14 @@ public class GlassWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (ACTION_TICK.equals(intent.getAction())) refresh(context);
-        else super.onReceive(context, intent);
+        String action = intent.getAction();
+        if (ACTION_TICK.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            refresh(context);
+            BatteryService.start(context);
+        } else {
+            super.onReceive(context, intent);
+        }
     }
 
     @Override
@@ -35,6 +41,7 @@ public class GlassWidget extends AppWidgetProvider {
         context.getSystemService(AlarmManager.class).setInexactRepeating(
                 AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + EVERY, EVERY, tick(context));
         refresh(context);
+        BatteryService.start(context);
     }
 
     @Override
@@ -46,6 +53,7 @@ public class GlassWidget extends AppWidgetProvider {
     public void onDisabled(Context context) {
         context.getSystemService(AlarmManager.class).cancel(tick(context));
         context.getSystemService(JobScheduler.class).cancel(CHARGE_JOB);
+        context.stopService(new Intent(context, BatteryService.class));
     }
 
     private static PendingIntent tick(Context context) {
@@ -53,15 +61,20 @@ public class GlassWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static int[] ids(Context context) {
+        return AppWidgetManager.getInstance(context)
+                .getAppWidgetIds(new ComponentName(context, GlassWidget.class));
+    }
+
     static void refresh(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, GlassWidget.class));
+        int[] ids = ids(context);
         if (ids.length == 0) return;
 
         Battery battery = Battery.read(context);
         for (int id : ids) manager.updateAppWidget(id, build(context, manager.getAppWidgetOptions(id), battery));
 
-        // Al enchufar el cargador, este trabajo actualiza el widget sin esperar al proximo aviso.
+        // Respaldo por si el sistema detuvo BatteryService: avisa al empezar a cargar.
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         if (!battery.charging && jobs.getPendingJob(CHARGE_JOB) == null) {
             jobs.schedule(new JobInfo.Builder(CHARGE_JOB, new ComponentName(context, ChargeJob.class))
@@ -80,23 +93,24 @@ public class GlassWidget extends AppWidgetProvider {
         float u = Math.min(h / 444f, w / 700f);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.glass_widget);
-        views.setImageViewBitmap(R.id.glass, GlassPainter.draw(w, h, battery.percent, battery.charging));
+        views.setImageViewBitmap(R.id.glass, GlassPainter.draw(w, h, battery.percent,
+                battery.charging ? context.getString(R.string.charging) : null));
 
         // Hora: lo mas grande que entre, con la base siempre a la misma altura
         Paint paint = new Paint();
-        paint.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        paint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         paint.setTextSize(100);
-        float size = Math.min(340 * u, w * .86f / (paint.measureText("00:00") / 100));
+        float size = Math.min(330 * u, w * .86f / (paint.measureText("00:00") / 100));
         paint.setTextSize(size);
-        float digits = size * .71f, middle = h * .585f;
+        float digits = size * .71f, middle = h * .6f;
         int top = Math.max(0, Math.round(middle + digits / 2 + paint.getFontMetrics().ascent));
         views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_PX, size);
         views.setViewPadding(R.id.clock, 0, top, 0, 0);
 
-        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        paint.setTextSize(42 * u);
-        int dateTop = Math.max(0, Math.round(98 * u + paint.getFontMetrics().ascent));
-        views.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_PX, 42 * u);
+        paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        paint.setTextSize(38 * u);
+        int dateTop = Math.max(0, Math.round(96 * u + paint.getFontMetrics().ascent));
+        views.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_PX, 38 * u);
         views.setViewPadding(R.id.date, Math.round(62 * u), dateTop, 0, 0);
 
         views.setContentDescription(R.id.tap_battery, context.getString(

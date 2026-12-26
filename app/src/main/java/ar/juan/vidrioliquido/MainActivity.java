@@ -56,5 +56,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         GlassWidget.refresh(this);
+        BatteryService.start(this);
     }
 }

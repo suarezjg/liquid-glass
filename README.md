@@ -18,8 +18,9 @@ También podés abrir la carpeta con Android Studio y usar Build > Build APK.
 
 ## Cambios rápidos
 
-- Colores del líquido, burbujas y reflejos: `GlassPainter.java`
-- Tamaño de la hora y frecuencia de actualización: `GlassWidget.java`
+- Colores del líquido y del vidrio: `GlassPainter.java`
+- Tamaño de la hora: `GlassWidget.java`
+- Aviso inmediato del cargador y del nivel: `BatteryService.java`
 - Formato de fecha y letra: `res/layout/glass_widget.xml`
 
 `app/debug.keystore` es una clave de prueba con contraseña pública. Sirve para uso personal, no para publicar en Play Store.

@@ -9,90 +9,82 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 
 /** Dibuja el panel de vidrio y el liquido. Las medidas salen de un panel de 444 px de alto. */
 final class GlassPainter {
-    static final int ICE = 0xFFC4DEF5, ICE_LIGHT = 0xFFF2F9FF;
-    static final int GREEN = 0xFF3CE18C, GREEN_LIGHT = 0xFFA6FFD0;
-    static final int AMBER = 0xFFFFA032, AMBER_LIGHT = 0xFFFFD59A;
+    static final int ICE = 0xFFB2CEE8, ICE_LIGHT = 0xFFF0F8FF;
+    static final int GREEN = 0xFF2ED68C, GREEN_LIGHT = 0xFFB2FFD9;
+    static final int AMBER = 0xFFFF963C, AMBER_LIGHT = 0xFFFFDCB2;
 
     private GlassPainter() {}
 
-    static Bitmap draw(int w, int h, int percent, boolean charging) {
+    /** chargingLabel es null cuando no esta cargando. */
+    static Bitmap draw(int w, int h, int percent, String chargingLabel) {
+        final boolean charging = chargingLabel != null;
         final float u = Math.min(h / 444f, w / 700f);
         final int liquid = charging ? GREEN : percent < 20 ? AMBER : ICE;
         final int light = charging ? GREEN_LIGHT : percent < 20 ? AMBER_LIGHT : ICE_LIGHT;
-        final float radius = Math.min(84 * u, w / 2f);
+        final float strength = charging ? 1.45f : 1f;
+        final float radius = 88 * u;
         final float level = h - h * percent / 100f;
 
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bitmap);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        Paint line = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        line.setStyle(Paint.Style.STROKE);
 
         // Cuerpo ahumado
-        c.drawColor(alpha(0xFF0B0F13, .30f));
-        p.setShader(new LinearGradient(0, 0, w, h,
-                new int[]{white(.20f), white(.06f), white(.12f)}, new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
+        c.drawColor(alpha(0xFF0A0D11, .42f));
+        p.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{white(.10f), white(.02f), white(.05f)}, null, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
 
         // Liquido: una onda tenue atras y la principal adelante
         if (percent > 0) {
-            Path back = wave(w, level - 6 * u, 15 * u, 2.6f);
-            Path front = wave(w, level, 13 * u, .4f);
             p.setShader(null);
-            p.setColor(alpha(liquid, .16f));
-            c.drawPath(closed(back, w, h), p);
+            p.setColor(alpha(liquid, .09f * strength));
+            c.drawPath(closed(wave(w, level - 3 * u, 11 * u, 2.7f), w, h), p);
 
+            Path front = wave(w, level, 8 * u, .5f);
             p.setColor(Color.BLACK);
-            p.setShader(new LinearGradient(0, level - 10 * u, 0, Math.max(h, level + 150 * u),
-                    new int[]{alpha(liquid, .62f), alpha(liquid, .34f), alpha(liquid, .16f)},
-                    new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(0, level - 8 * u, 0, Math.max(h, level + 160 * u),
+                    new int[]{alpha(liquid, .40f * strength), alpha(liquid, .20f * strength), alpha(liquid, .09f * strength)},
+                    new float[]{0, .4f, 1}, Shader.TileMode.CLAMP));
             c.drawPath(closed(front, w, h), p);
 
-            Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-            line.setStyle(Paint.Style.STROKE);
-            line.setStrokeWidth(16 * u);
-            line.setColor(alpha(light, .55f));
-            line.setMaskFilter(new BlurMaskFilter(28 * u, BlurMaskFilter.Blur.NORMAL));
+            // Superficie: un hilo de luz que se apaga hacia los bordes
+            line.setShader(new LinearGradient(0, 0, w, 0,
+                    new int[]{alpha(light, .10f), alpha(light, .95f), alpha(light, .45f), alpha(light, .95f), alpha(light, .10f)},
+                    new float[]{0, .28f, .55f, .78f, 1}, Shader.TileMode.CLAMP));
+            line.setAlpha(115);
+            line.setStrokeWidth(9 * u);
+            line.setMaskFilter(new BlurMaskFilter(15 * u, BlurMaskFilter.Blur.NORMAL));
             c.drawPath(front, line);
             line.setMaskFilter(null);
-            line.setStrokeWidth(3.5f * u);
-            line.setColor(alpha(light, .85f));
+            line.setAlpha(255);
+            line.setStrokeWidth(2 * u);
             c.drawPath(front, line);
-
-            float[][] bubbles = {{88, 392, 9}, {112, 362, 5}, {-88, 372, 11}, {-114, 338, 5}, {-67, 330, 4}};
-            for (float[] b : bubbles) {
-                float x = b[0] > 0 ? b[0] * u : w + b[0] * u, y = h - (444 - b[1]) * u;
-                if (y < level + 25 * u) continue;
-                p.setShader(null);
-                p.setColor(white(.10f));
-                c.drawCircle(x, y, b[2] * u, p);
-                line.setStrokeWidth(1.5f * u);
-                line.setColor(white(.45f));
-                c.drawCircle(x, y, b[2] * u, line);
-            }
         }
 
-        // Reflejos diagonales
-        Shader shine = new LinearGradient(0, 0, 0, h, white(.12f), white(0), Shader.TileMode.CLAMP);
+        // Luz suave desde arriba a la izquierda
         p.setColor(Color.BLACK);
-        p.setShader(shine);
-        c.drawPath(polygon(0, 0, w * .442f, 0, w * .442f - 240 * u, h, 0, h), p);
-        c.drawPath(polygon(w * .494f, 0, w * .556f, 0, w * .556f - 240 * u, h, w * .494f - 240 * u, h), p);
+        p.setShader(new RadialGradient(w * .2f, -h * .25f, h * 1.15f, white(.20f), white(0), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
 
-        // Brillo interior del borde
+        // Espesor del vidrio
         Shader rim = new LinearGradient(0, 0, w, h,
-                new int[]{white(1), white(.35f), white(.10f), white(.35f), white(.95f)},
-                new float[]{0, .22f, .5f, .78f, 1}, Shader.TileMode.CLAMP);
-        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setShader(rim);
-        edge.setAlpha(140);
-        edge.setStrokeWidth(26 * u);
-        edge.setMaskFilter(new BlurMaskFilter(32 * u, BlurMaskFilter.Blur.NORMAL));
-        c.drawRoundRect(3 * u, 3 * u, w - 3 * u, h - 3 * u, radius, radius, edge);
+                new int[]{white(.95f), white(.32f), white(.10f), white(.28f), white(.75f)},
+                new float[]{0, .2f, .5f, .8f, 1}, Shader.TileMode.CLAMP);
+        line.setShader(rim);
+        line.setAlpha(107);
+        line.setStrokeWidth(12 * u);
+        line.setMaskFilter(new BlurMaskFilter(13 * u, BlurMaskFilter.Blur.NORMAL));
+        ring(c, w, h, 2 * u, radius, line);
+        line.setMaskFilter(null);
 
         // Recorte con esquinas suaves
         Bitmap mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -102,37 +94,52 @@ final class GlassPainter {
         c.drawBitmap(mask, 0, 0, cut);
         mask.recycle();
 
-        // Borde luminoso
-        edge.setMaskFilter(null);
-        edge.setAlpha(255);
-        edge.setStrokeWidth(3.5f * u);
-        float in = 1.75f * u;
-        c.drawRoundRect(in, in, w - in, h - in, radius - in, radius - in, edge);
+        // Filo exterior y bisel interior
+        line.setAlpha(255);
+        line.setStrokeWidth(2.2f * u);
+        ring(c, w, h, 1.1f * u, radius, line);
+        line.setShader(null);
+        line.setColor(white(.07f));
+        line.setStrokeWidth(1.2f * u);
+        ring(c, w, h, 8 * u, radius, line);
 
-        // Porcentaje y rayo
+        // Porcentaje y aviso de carga
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setColor(Color.WHITE);
-        text.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        text.setTextSize(46 * u);
         text.setTextAlign(Paint.Align.RIGHT);
+        text.setColor(Color.WHITE);
+        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        text.setTextSize(40 * u);
         String label = percent + "%";
-        float right = w - 62 * u;
-        c.drawText(label, right, 98 * u, text);
+        float right = w - 62 * u, base = 96 * u;
+        c.drawText(label, right, base, text);
         if (charging) {
-            float x = right - text.measureText(label) - 50 * u, y = 52 * u;
+            float x = right - text.measureText(label) - 20 * u;
+            text.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            text.setTextSize(34 * u);
+            text.setColor(light);
+            float room = x - w * .42f;
+            if (text.measureText(chargingLabel) + 34 * u <= room) {
+                c.drawText(chargingLabel, x, base, text);
+                x -= text.measureText(chargingLabel) + 12 * u;
+            }
+            float q = .68f * u, left = x - 32 * q, top = base - 33 * u;
             p.setShader(null);
             p.setColor(light);
-            c.drawPath(polygon(x + 20 * u, y, x, y + 32 * u, x + 15 * u, y + 32 * u, x + 10 * u, y + 56 * u,
-                    x + 32 * u, y + 23 * u, x + 17 * u, y + 23 * u), p);
+            c.drawPath(polygon(left + 20 * q, top, left, top + 32 * q, left + 15 * q, top + 32 * q,
+                    left + 10 * q, top + 56 * q, left + 32 * q, top + 23 * q, left + 17 * q, top + 23 * q), p);
         }
         return bitmap;
+    }
+
+    private static void ring(Canvas c, int w, int h, float inset, float radius, Paint paint) {
+        c.drawRoundRect(inset, inset, w - inset, h - inset, radius - inset, radius - inset, paint);
     }
 
     private static Path wave(int w, float y, float amplitude, float phase) {
         Path path = new Path();
         for (int i = 0; i <= 80; i++) {
             float x = w * i / 80f;
-            float dy = amplitude * (float) Math.sin(i / 80f * 2 * Math.PI * 1.25 + phase);
+            float dy = amplitude * (float) Math.sin(i / 80f * 2 * Math.PI * 1.1 + phase);
             if (i == 0) path.moveTo(x, y + dy); else path.lineTo(x, y + dy);
         }
         return path;

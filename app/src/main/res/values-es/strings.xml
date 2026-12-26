@@ -7,4 +7,6 @@
     <string name="battery_level">Batería %1$d%%</string>
     <string name="battery_charging">Batería %1$d%%, cargando</string>
     <string name="open_alarms">Abrir alarmas</string>
+    <string name="charging">Cargando</string>
+    <string name="live_battery">Batería en vivo</string>
 </resources>
