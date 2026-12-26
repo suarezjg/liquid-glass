@@ -19,7 +19,14 @@ jobs:
       - name: Mostrar capturas
         if: always()
         run: |
-          convert app/build/widget/{normal-00,normal-36,charging-20,low-50,full}.jpg -resize 620x -append -quality 80 /tmp/all.jpg; base64 -w3900 /tmp/all.jpg > /tmp/b64; wc -c /tmp/b64
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          /tmp/v/bin/python -c "
+          from PIL import Image
+          L=[Image.open(f'app/build/widget/{n}.jpg').resize((620,319)) for n in ('normal-00','normal-36','charging-20','low-50','full')]
+          o=Image.new('RGB',(620,1595))
+          [o.paste(x,(0,319*i)) for i,x in enumerate(L)]
+          o.save('/tmp/all.jpg',quality=80)"
+          base64 -w3900 /tmp/all.jpg > /tmp/b64; wc -c /tmp/b64
           grep -hE "error:|warning: \[|ERROR|What went wrong|widget bytes" -A4 /tmp/log app/build/test-results/*/*.xml | head -c 6000 | base64 -w0 | sed 's/^/::notice title=log::/'; echo
           grep -hE "<failure" -A6 app/build/test-results/*/*.xml | head -c 9000 | base64 -w0 | sed 's/^/::notice title=fail::/'; echo
       - if: always()
