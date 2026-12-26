@@ -10,20 +10,25 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.text.format.DateFormat;
+
+import java.util.Locale;
+import java.util.TimeZone;
 
 /**
- * Android solo avisa del cargador y del nivel a una app que esta en marcha.
+ * Android solo avisa del minuto, el cargador y el nivel a una app que esta en marcha.
  * Este servicio escucha esos avisos y redibuja el widget apenas algo cambia.
  */
 public class BatteryService extends Service {
     private static final String CHANNEL = "battery";
-    private int lastPercent = -1;
-    private boolean lastCharging;
+    /** Mientras es true, la hora de vidrio esta al dia. */
+    static volatile boolean running;
+    private String last = "";
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            sync();
+            sync(false);
         }
     };
 
@@ -51,6 +56,10 @@ public class BatteryService extends Service {
         filter.addAction(Intent.ACTION_POWER_CONNECTED);
         filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_TIME_TICK);
+        filter.addAction(Intent.ACTION_TIME_CHANGED);
+        filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        filter.addAction(Intent.ACTION_LOCALE_CHANGED);
         registerReceiver(receiver, filter);
     }
 
@@ -60,23 +69,28 @@ public class BatteryService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        sync();
+        running = true;
+        sync(true);
         return START_STICKY;
     }
 
-    private void sync() {
+    private void sync(boolean force) {
         // Con la pantalla apagada no dibuja nada: se pone al dia al encenderla.
-        if (!getSystemService(PowerManager.class).isInteractive()) return;
+        if (!force && !getSystemService(PowerManager.class).isInteractive()) return;
         GlassWidget.Battery now = GlassWidget.Battery.read(this);
-        if (now.percent == lastPercent && now.charging == lastCharging) return;
-        lastPercent = now.percent;
-        lastCharging = now.charging;
+        String state = System.currentTimeMillis() / 60000 + "|" + now.percent + "|" + now.charging
+                + "|" + TimeZone.getDefault().getID() + "|" + Locale.getDefault()
+                + "|" + DateFormat.is24HourFormat(this);
+        if (!force && state.equals(last)) return;
+        last = state;
         GlassWidget.refresh(this);
     }
 
     @Override
     public void onDestroy() {
         unregisterReceiver(receiver);
+        running = false;
+        GlassWidget.refresh(this);
         super.onDestroy();
     }
 

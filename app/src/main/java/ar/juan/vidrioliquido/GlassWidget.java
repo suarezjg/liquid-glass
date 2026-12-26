@@ -15,8 +15,14 @@ import android.graphics.Typeface;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.format.DateFormat;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class GlassWidget extends AppWidgetProvider {
     private static final String ACTION_TICK = "ar.juan.vidrioliquido.TICK";
@@ -28,8 +34,8 @@ public class GlassWidget extends AppWidgetProvider {
         String action = intent.getAction();
         if (ACTION_TICK.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
-            refresh(context);
-            BatteryService.start(context);
+            // Si el servicio se detuvo, vuelve al reloj de Android e intenta arrancarlo de nuevo.
+            startOrRefresh(context);
         } else {
             super.onReceive(context, intent);
         }
@@ -40,8 +46,7 @@ public class GlassWidget extends AppWidgetProvider {
         // Sin despertar el telefono: si esta dormido, el aviso llega al encender la pantalla.
         context.getSystemService(AlarmManager.class).setInexactRepeating(
                 AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + EVERY, EVERY, tick(context));
-        refresh(context);
-        BatteryService.start(context);
+        startOrRefresh(context);
     }
 
     @Override
@@ -64,6 +69,12 @@ public class GlassWidget extends AppWidgetProvider {
     static int[] ids(Context context) {
         return AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(new ComponentName(context, GlassWidget.class));
+    }
+
+    /** El servicio dibuja al arrancar; si no puede arrancar, se dibuja aca con el reloj de Android. */
+    static void startOrRefresh(Context context) {
+        if (!BatteryService.running) refresh(context);
+        BatteryService.start(context);
     }
 
     static void refresh(Context context) {
@@ -92,30 +103,45 @@ public class GlassWidget extends AppWidgetProvider {
         int h = clamp(Math.round(dpH * density), 120, 1000);
         float u = Math.min(h / 444f, w / 700f);
 
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.glass_widget);
-        views.setImageViewBitmap(R.id.glass, GlassPainter.draw(w, h, battery.percent,
-                battery.charging ? context.getString(R.string.charging) : null));
+        // Con el servicio activo la hora es de vidrio y se redibuja cada minuto.
+        // Sin el, la lleva el reloj de Android, que nunca se atrasa.
+        boolean glass = BatteryService.running;
+        String time = null, date = null;
+        if (glass) {
+            Date now = new Date();
+            Locale locale = Locale.getDefault();
+            time = new SimpleDateFormat(DateFormat.is24HourFormat(context) ? "HH:mm" : "h:mm", locale).format(now);
+            date = new SimpleDateFormat("EEE d MMM", locale).format(now).replace(".", "");
+            date = date.substring(0, 1).toUpperCase(locale) + date.substring(1);
+        }
 
-        // Hora: lo mas grande que entre, con la base siempre a la misma altura
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.glass_widget);
+        views.setImageViewBitmap(R.id.glass, GlassPainter.draw(
+                context, w, h, battery.percent, battery.charging, time, date));
+        views.setViewVisibility(R.id.clock, glass ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.date, glass ? View.GONE : View.VISIBLE);
+
+        // Reloj de Android, de respaldo: lo mas grande que entre, con la base siempre a la misma altura
         Paint paint = new Paint();
-        paint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         paint.setTextSize(100);
-        float size = Math.min(330 * u, w * .86f / (paint.measureText("00:00") / 100));
+        float size = Math.min(300 * u, w * .86f / (paint.measureText("00:00") / 100));
         paint.setTextSize(size);
-        float digits = size * .71f, middle = h * .6f;
+        float digits = size * .71f, middle = h * .63f;
         int top = Math.max(0, Math.round(middle + digits / 2 + paint.getFontMetrics().ascent));
         views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_PX, size);
         views.setViewPadding(R.id.clock, 0, top, 0, 0);
 
-        paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        paint.setTextSize(38 * u);
-        int dateTop = Math.max(0, Math.round(96 * u + paint.getFontMetrics().ascent));
-        views.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_PX, 38 * u);
-        views.setViewPadding(R.id.date, Math.round(62 * u), dateTop, 0, 0);
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        paint.setTextSize(54 * u);
+        int dateTop = Math.max(0, Math.round(110 * u + paint.getFontMetrics().ascent));
+        views.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_PX, 54 * u);
+        views.setViewPadding(R.id.date, Math.round(60 * u), dateTop, 0, 0);
 
         views.setContentDescription(R.id.tap_battery, context.getString(
                 battery.charging ? R.string.battery_charging : R.string.battery_level, battery.percent));
-        views.setContentDescription(R.id.tap_clock, context.getString(R.string.open_alarms));
+        views.setContentDescription(R.id.tap_clock, (time == null ? "" : time + ", ")
+                + context.getString(R.string.open_alarms));
         views.setOnClickPendingIntent(R.id.tap_battery, TapActivity.intent(context, TapActivity.BATTERY));
         views.setOnClickPendingIntent(R.id.tap_clock, TapActivity.intent(context, TapActivity.ALARMS));
         return views;

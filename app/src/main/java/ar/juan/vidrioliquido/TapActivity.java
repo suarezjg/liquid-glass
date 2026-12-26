@@ -21,8 +21,7 @@ public class TapActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        GlassWidget.refresh(this);
-        BatteryService.start(this);
+        GlassWidget.startOrRefresh(this);
         String[] actions = getIntent().getIntExtra("what", ALARMS) == BATTERY
                 ? new String[]{Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS, Settings.ACTION_SETTINGS}
                 : new String[]{AlarmClock.ACTION_SHOW_ALARMS, Settings.ACTION_DATE_SETTINGS};

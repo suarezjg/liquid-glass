@@ -7,6 +7,5 @@
     <string name="battery_level">Battery %1$d%%</string>
     <string name="battery_charging">Battery %1$d%%, charging</string>
     <string name="open_alarms">Open alarms</string>
-    <string name="charging">Charging</string>
     <string name="live_battery">Live battery level</string>
 </resources>

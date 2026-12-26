@@ -1,5 +1,6 @@
 package ar.juan.vidrioliquido;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
@@ -21,9 +22,8 @@ final class GlassPainter {
 
     private GlassPainter() {}
 
-    /** chargingLabel es null cuando no esta cargando. */
-    static Bitmap draw(int w, int h, int percent, String chargingLabel) {
-        final boolean charging = chargingLabel != null;
+    /** Con time y date en null dibuja solo el panel y la bateria: la hora la pone el reloj de Android. */
+    static Bitmap draw(Context context, int w, int h, int percent, boolean charging, String time, String date) {
         final float u = Math.min(h / 444f, w / 700f);
         final int liquid = charging ? GREEN : percent < 20 ? AMBER : ICE;
         final int light = charging ? GREEN_LIGHT : percent < 20 ? AMBER_LIGHT : ICE_LIGHT;
@@ -103,30 +103,31 @@ final class GlassPainter {
         line.setStrokeWidth(1.2f * u);
         ring(c, w, h, 8 * u, radius, line);
 
-        // Porcentaje y aviso de carga
-        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setTextAlign(Paint.Align.RIGHT);
-        text.setColor(Color.WHITE);
-        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        text.setTextSize(40 * u);
+        // Textos de vidrio
+        Typeface semibold = context.getResources().getFont(R.font.inter_display_semibold);
         String label = percent + "%";
-        float right = w - 62 * u, base = 96 * u;
-        c.drawText(label, right, base, text);
+        float base = 110 * u, x = w - 60 * u - GlassText.measure(label, semibold, 62 * u, 0);
+        GlassText.draw(c, label, semibold, 62 * u, 0, x, base, u, true);
         if (charging) {
-            float x = right - text.measureText(label) - 20 * u;
-            text.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            text.setTextSize(34 * u);
-            text.setColor(light);
-            float room = x - w * .42f;
-            if (text.measureText(chargingLabel) + 34 * u <= room) {
-                c.drawText(chargingLabel, x, base, text);
-                x -= text.measureText(chargingLabel) + 12 * u;
-            }
-            float q = .68f * u, left = x - 32 * q, top = base - 33 * u;
+            float q = .98f * u, left = x - 16 * u - 32 * q, top = base - 51 * u;
             p.setShader(null);
             p.setColor(light);
             c.drawPath(polygon(left + 20 * q, top, left, top + 32 * q, left + 15 * q, top + 32 * q,
                     left + 10 * q, top + 56 * q, left + 32 * q, top + 23 * q, left + 17 * q, top + 23 * q), p);
+        }
+        if (date != null) {
+            float size = 58 * u, room = w * .5f, wide = GlassText.measure(date, semibold, size, 0);
+            if (wide > room) size *= room / wide;
+            GlassText.draw(c, date, semibold, size, 0, 60 * u, base, u, true);
+        }
+        if (time != null) {
+            Typeface medium = context.getResources().getFont(R.font.inter_display_medium);
+            float spacing = -.0157f;
+            // El tamano sale de la hora mas ancha posible, para que no salte de un minuto a otro.
+            String widest = time.length() > 4 ? "00:00" : "0:00";
+            float size = Math.min(318 * u, w * .9f / GlassText.measure(widest, medium, 100, spacing) * 100);
+            float left = (w - GlassText.measure(time, medium, size, spacing)) / 2;
+            GlassText.draw(c, time, medium, size, spacing, left, h * .63f + size * .36f, u, false);
         }
         return bitmap;
     }

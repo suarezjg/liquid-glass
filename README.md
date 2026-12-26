@@ -19,8 +19,10 @@ También podés abrir la carpeta con Android Studio y usar Build > Build APK.
 ## Cambios rápidos
 
 - Colores del líquido y del vidrio: `GlassPainter.java`
-- Tamaño de la hora: `GlassWidget.java`
+- Efecto de vidrio de los textos: `GlassText.java`
 - Aviso inmediato del cargador y del nivel: `BatteryService.java`
-- Formato de fecha y letra: `res/layout/glass_widget.xml`
+- Formato de hora y fecha: `GlassWidget.java`
 
 `app/debug.keystore` es una clave de prueba con contraseña pública. Sirve para uso personal, no para publicar en Play Store.
+
+La letra es [Inter](https://github.com/rsms/inter), con licencia SIL Open Font License 1.1.
