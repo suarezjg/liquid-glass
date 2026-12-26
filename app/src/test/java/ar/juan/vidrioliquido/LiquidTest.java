@@ -98,7 +98,7 @@ public class LiquidTest {
         int clear = 0;
         for (int x = 0; x < top.getWidth(); x++) {
             int alpha = Color.alpha(top.getPixel(x, Math.round(H * .63f)));
-            if (alpha > 45 && alpha < 130) clear++;
+            if (alpha > 110 && alpha < 200) clear++;
         }
         assertTrue("clear: " + clear, clear > 40);
         // Y nada fuera de las letras: debajo de la hora solo queda el brillo del panel.
