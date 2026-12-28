@@ -9,4 +9,7 @@
     <string name="open_alarms">Open alarms</string>
     <string name="live_battery">Live battery level</string>
     <string name="animate_liquid">Animate the liquid</string>
+    <string name="open_calendar">Open calendar</string>
+    <string name="keep_running">Keep the widget running</string>
+    <string name="keep_running_on">Allowed to keep running</string>
 </resources>

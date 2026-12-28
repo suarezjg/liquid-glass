@@ -37,7 +37,8 @@ public class BatteryService extends Service {
         try {
             context.startForegroundService(new Intent(context, BatteryService.class));
         } catch (IllegalStateException notAllowedNow) {
-            // Android no lo permite desde segundo plano: arranca al tocar el widget o abrir la app.
+            // Desde segundo plano Android solo lo permite sin optimizacion de bateria (boton en la app).
+            // Si no, arranca al tocar el widget o abrir la app.
         }
     }
 

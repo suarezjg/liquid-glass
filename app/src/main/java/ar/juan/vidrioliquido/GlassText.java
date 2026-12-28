@@ -11,41 +11,40 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 
-/** Texto de vidrio satinado: cuerpo claro y translucido con filos nitidos, sin brillos difuminados. */
+/** Texto de vidrio esmerilado: detras se ve el liquido desenfocado, con filos nitidos arriba y abajo. */
 final class GlassText {
     private final String text;
     private final Typeface face;
-    private final float size, x, base, unit, spacing;
+    private final float size, x, base;
+    private final Shader frost;
     private final boolean small;
     private final int left, top, width, height;
 
     /** x es el borde izquierdo del texto; base, la linea sobre la que se apoya. */
-    private GlassText(String text, Typeface face, float size, float spacing, float x, float base, float u, boolean small) {
+    private GlassText(String text, Typeface face, float size, float x, float base, float u, Shader frost, boolean small) {
         this.text = text;
         this.face = face;
         this.size = size;
-        this.spacing = spacing;
         this.x = x;
         this.base = base;
+        this.frost = frost;
         this.small = small;
-        this.unit = small ? .27f * u : u;
-        float pad = 40 * unit + 4;
+        float pad = (small ? 11 : 40) * u + 4;
         left = (int) (x - pad);
         top = (int) (base - size - pad);
-        width = Math.max(1, (int) (measure(text, face, size, spacing) + 2 * pad) + 2);
+        width = Math.max(1, (int) (measure(text, face, size) + 2 * pad) + 2);
         height = Math.max(1, (int) (size * 1.3f + 2 * pad));
     }
 
-    static void draw(Canvas c, String text, Typeface face, float size, float spacing,
-                     float x, float base, float u, boolean small) {
-        new GlassText(text, face, size, spacing, x, base, u, small).paint(c, u);
+    static void draw(Canvas c, String text, Typeface face, float size,
+                     float x, float base, float u, Shader frost, boolean small) {
+        new GlassText(text, face, size, x, base, u, frost, small).paint(c, u);
     }
 
-    static float measure(String text, Typeface face, float size, float spacing) {
+    static float measure(String text, Typeface face, float size) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(face);
         paint.setTextSize(size);
-        paint.setLetterSpacing(spacing);
         return paint.measureText(text);
     }
 
@@ -54,54 +53,45 @@ final class GlassText {
         Bitmap layer = bitmap();
         Canvas c = canvas(layer);
         Paint shadow = pen();
-        shadow.setColor(argb(small ? .30f : .34f, 0, 0, 0));
-        shadow.setMaskFilter(blur((small ? 2 : 5) * u));
-        c.drawText(text, x, base + (small ? 1.5f : 4) * u, shadow);
+        shadow.setColor(argb(small ? .34f : .36f, 0, 0, 0));
+        shadow.setMaskFilter(blur((small ? 2.5f : 5) * u));
+        c.drawText(text, x, base + (small ? 1.6f : 4) * u, shadow);
         c.drawText(text, x, base, mode(pen(), PorterDuff.Mode.DST_OUT));
         put(target, layer);
 
-        // Cuerpo claro y parejo: el liquido se ve por detras
-        layer = bitmap();
-        Paint body = pen();
-        body.setShader(new LinearGradient(0, base - size * .73f, 0, base, new int[]{
-                argb(small ? .90f : .70f, 244, 248, 253),
-                argb(small ? .84f : .54f, 244, 248, 253),
-                argb(small ? .88f : .62f, 244, 248, 253)}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP));
-        canvas(layer).drawText(text, x, base, body);
-        put(target, layer);
-
-        // Reflejo tenue abajo a la derecha y filo de luz arriba a la izquierda
-        if (!small) facet(target, -1.8f * u, -2.2f * u, .315f, .45f);
-        if (small) facet(target, .7f * u, .9f * u, .50f, .375f);
-        else facet(target, 1.9f * u, 2.4f * u, .95f, .7125f);
-        if (small) return;
-
-        // Contorno apenas visible, por dentro de las letras
+        // Esmerilado: tapa casi por completo la ola nitida que se mueve detras
         layer = bitmap();
         c = canvas(layer);
-        Paint line = pen();
-        line.setStyle(Paint.Style.STROKE);
-        line.setStrokeJoin(Paint.Join.ROUND);
-        line.setStrokeWidth(2.4f * u);
-        line.setColor(argb(.14f, 255, 255, 255));
-        c.drawText(text, x, base, line);
-        // Un bitmap recorta todo el recuadro; drawText solo recortaria dentro de cada letra.
-        Bitmap letters = bitmap();
-        canvas(letters).drawText(text, x, base, pen());
-        c.drawBitmap(letters, left, top, mode(new Paint(), PorterDuff.Mode.DST_IN));
-        letters.recycle();
+        Paint blurred = pen();
+        blurred.setFilterBitmap(true);
+        blurred.setShader(frost);
+        blurred.setAlpha(210);
+        c.drawText(text, x, base, blurred);
         put(target, layer);
+
+        // Velo claro
+        layer = bitmap();
+        Paint veil = pen();
+        veil.setShader(new LinearGradient(0, base - size * .73f, 0, base, new int[]{
+                argb(small ? .80f : .56f, 236, 240, 246),
+                argb(small ? .74f : .47f, 236, 240, 246),
+                argb(small ? .70f : .42f, 236, 240, 246)}, null, Shader.TileMode.CLAMP));
+        canvas(layer).drawText(text, x, base, veil);
+        put(target, layer);
+
+        // Filos de luz arriba y abajo, nada a los lados
+        facet(target, (small ? 1.2f : 3) * u, small ? .90f : .92f);
+        facet(target, (small ? -1 : -3) * u, small ? .55f : .78f);
     }
 
-    /** La parte de la letra que asoma al correrla: un filo que engorda o se afina segun mira a la luz. */
-    private void facet(Canvas target, float dx, float dy, float above, float below) {
+    /** La parte de la letra que asoma al correrla en vertical. */
+    private void facet(Canvas target, float dy, float alpha) {
         Bitmap layer = bitmap();
         Canvas c = canvas(layer);
         Paint light = pen();
-        light.setShader(new LinearGradient(0, base - size * .73f, 0, base,
-                argb(above, 255, 255, 255), argb(below, 255, 255, 255), Shader.TileMode.CLAMP));
+        light.setColor(argb(alpha, 255, 255, 255));
         c.drawText(text, x, base, light);
-        c.drawText(text, x + dx, base + dy, mode(pen(), PorterDuff.Mode.DST_OUT));
+        c.drawText(text, x, base + dy, mode(pen(), PorterDuff.Mode.DST_OUT));
         put(target, layer);
     }
 
@@ -124,7 +114,6 @@ final class GlassText {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTypeface(face);
         paint.setTextSize(size);
-        paint.setLetterSpacing(spacing);
         return paint;
     }
 
