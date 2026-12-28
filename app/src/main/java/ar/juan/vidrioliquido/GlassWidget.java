@@ -56,9 +56,7 @@ public class GlassWidget extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         // Lo pide el sistema, tambien cada media hora: se manda todo de nuevo.
         sent.clear();
-        // Sin despertar el telefono: si esta dormido, el aviso llega al encender la pantalla.
-        context.getSystemService(AlarmManager.class).setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + EVERY, EVERY, tick(context));
+        watch(context);
         refresh(context);
         BatteryService.start(context);
     }
@@ -75,6 +73,13 @@ public class GlassWidget extends AppWidgetProvider {
         context.stopService(new Intent(context, BatteryService.class));
     }
 
+    /** Cada pocos minutos revisa que el servicio siga en marcha. HyperOS borra este aviso si cierra la app a la fuerza. */
+    private static void watch(Context context) {
+        // Sin despertar el telefono: si esta dormido, el aviso llega al encender la pantalla.
+        context.getSystemService(AlarmManager.class).setInexactRepeating(
+                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + EVERY, EVERY, tick(context));
+    }
+
     private static PendingIntent tick(Context context) {
         return PendingIntent.getBroadcast(context, 0, new Intent(context, GlassWidget.class).setAction(ACTION_TICK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -87,6 +92,7 @@ public class GlassWidget extends AppWidgetProvider {
 
     /** El servicio dibuja al arrancar; si no puede arrancar, se dibuja aca con el reloj de Android. */
     static void startOrRefresh(Context context) {
+        if (ids(context).length > 0) watch(context);
         if (!BatteryService.running) refresh(context);
         BatteryService.start(context);
     }
@@ -146,7 +152,7 @@ public class GlassWidget extends AppWidgetProvider {
             Date today = new Date();
             Locale locale = Locale.getDefault();
             time = new SimpleDateFormat(DateFormat.is24HourFormat(context) ? "HH:mm" : "h:mm", locale).format(today);
-            date = new SimpleDateFormat("EEE d MMM", locale).format(today).replace(".", "");
+            date = new SimpleDateFormat("EEE, d MMM", locale).format(today).replace(".", "");
             date = date.substring(0, 1).toUpperCase(locale) + date.substring(1);
         }
 

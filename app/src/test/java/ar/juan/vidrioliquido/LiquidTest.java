@@ -16,6 +16,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -28,6 +29,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.Implementation;
@@ -89,19 +91,19 @@ public class LiquidTest {
         save("charging-20");
     }
 
-    /** El liquido se tiene que ver a traves de los numeros. */
+    /** Los numeros esmerilan lo de atras: tapan la ola nitida, pero toman el color del liquido. */
     @Test
-    public void digitsAreClear() throws Exception {
+    public void digitsAreFrosted() throws Exception {
         battery(55, false);
         GlassWidget.refresh(context);
         save("half-00");
         Bitmap top = bitmap(R.id.top);
-        int clear = 0;
+        int frosted = 0;
         for (int x = 0; x < top.getWidth(); x++) {
             int alpha = Color.alpha(top.getPixel(x, Math.round(H * .63f)));
-            if (alpha > 110 && alpha < 200) clear++;
+            if (alpha > 215 && alpha < 250) frosted++;
         }
-        assertTrue("clear: " + clear, clear > 40);
+        assertTrue("frosted: " + frosted, frosted > 40);
         // Y nada fuera de las letras: debajo de la hora solo queda el brillo del panel.
         for (int x = W / 4; x < W * 3 / 4; x++) {
             int alpha = Color.alpha(top.getPixel(x, H - 25));
@@ -122,6 +124,23 @@ public class LiquidTest {
         assertEquals(null, calendar.getPackage());
         assertEquals(null, calendar.getComponent());
         assertTrue(activity.isFinishing());
+    }
+
+    /** Sin optimizacion de bateria el sistema deja reabrir el servicio: la app lo pide una sola vez. */
+    @Test
+    public void asksToKeepRunning() {
+        ActivityController<MainActivity> app = Robolectric.buildActivity(MainActivity.class).setup();
+        View keep = app.get().findViewById(R.id.keep_running);
+        assertTrue(keep.isEnabled());
+        keep.performClick();
+        Intent ask = shadowOf(app.get()).getNextStartedActivity();
+        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, ask.getAction());
+        assertEquals("package:" + context.getPackageName(), ask.getDataString());
+
+        shadowOf(context.getSystemService(PowerManager.class))
+                .setIgnoringBatteryOptimizations(context.getPackageName(), true);
+        app.pause().resume();
+        assertFalse(keep.isEnabled());
     }
 
     @Test

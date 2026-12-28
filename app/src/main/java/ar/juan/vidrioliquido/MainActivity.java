@@ -1,11 +1,18 @@
 package ar.juan.vidrioliquido;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -14,6 +21,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
+    private Button keep;
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -53,6 +62,13 @@ public class MainActivity extends Activity {
         animate.setOnCheckedChangeListener((view, on) -> GlassWidget.setAnimated(this, on));
         root.addView(animate, wide);
 
+        // Sin optimizacion de bateria, Android deja que el widget reabra su servicio desde segundo plano.
+        keep = new Button(this);
+        keep.setId(R.id.keep_running);
+        keep.setAllCaps(false);
+        keep.setOnClickListener(v -> askToKeepRunning());
+        root.addView(keep, wide);
+
         TextView hint = new TextView(this);
         hint.setText(R.string.hint);
         hint.setTextColor(Color.WHITE);
@@ -65,5 +81,21 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         GlassWidget.startOrRefresh(this);
+        boolean allowed = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        keep.setText(allowed ? R.string.keep_running_on : R.string.keep_running);
+        keep.setEnabled(!allowed);
+        keep.setTextColor(allowed ? 0xB3FFFFFF : 0xFF0E1215);
+        keep.setBackgroundTintList(ColorStateList.valueOf(allowed ? 0x33FFFFFF : 0xFFE6ECF2));
+    }
+
+    @SuppressLint("BatteryLife")
+    private void askToKeepRunning() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException noDialog) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        }
     }
 }
